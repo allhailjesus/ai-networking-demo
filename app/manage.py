@@ -88,9 +88,10 @@ def demo_tick(db, tools: CodexTools, inject: bool = True, reply: str | None = No
             "WHERE m.contact_id=c.id AND m.direction='out' AND m.approval_status='pending') "
             "ORDER BY c.id"
         )
-        if candidates and random.random() < 0.75:
+        # An explicit reply is always injected (tests, demos). Otherwise inject now and then.
+        if candidates and (reply is not None or random.random() < 0.75):
             chosen = random.choice(candidates)
-            text = reply or random.choice(SAMPLE_REPLIES)
+            text = reply if reply is not None else random.choice(SAMPLE_REPLIES)
             res = tools.receive_inbound(
                 text, contact_id=chosen["id"],
                 external_id=f"sim-{iso()}-{chosen['id']}-{random.randint(0, 1_000_000)}",
