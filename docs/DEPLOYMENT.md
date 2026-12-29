@@ -54,11 +54,13 @@ The script:
   boot and after crashes;
 - prints the next steps.
 
-Then, as the service user (or with `sudo -u anet` if you used the default):
+The script also installs Node.js 22 and the Codex CLI, and records
+`CODEX_HOME=/opt/ai-networking/codex_home` in `.env`.
+
+Then create your dashboard login:
 
 ```bash
-cd /opt/ai-networking
-.venv/bin/python -m app.manage create-admin --username owner --password '<long password>'
+sudo -u anet /opt/ai-networking/.venv/bin/python -m app.manage create-admin --username owner --password '<long password>'
 ```
 
 Edit `.env` and set `NETWORK_PUBLIC_URL` to the HTTPS address from step 4, then
@@ -79,30 +81,29 @@ Set `NETWORK_COOKIE_SECURE=1` in `.env` once you use HTTPS, and restart.
 
 ## 5. Connect your Codex subscription (no API cost)
 
-The Codex CLI must be installed on the VM and signed in with your ChatGPT
-account. This uses the existing subscription; it does not use an API key.
+The install script already installed Node.js 22 and the Codex CLI. Now sign in.
+This uses the existing subscription; it does not use an API key.
 
 ```bash
-# On the VM, install Node.js 22+ from your OS packages or nodejs.org, then:
-sudo npm install -g @openai/codex
-codex --version
+sudo bash /opt/ai-networking/deploy/codex-login.sh
 ```
 
-Login on a headless server (device code):
+The script prints a web link and a code. Open the link on the phone, enter the
+code, approve. The login is stored in `/opt/ai-networking/codex_home/auth.json`
+(owned by the service user, mode 600, git-ignored). `.env` already points the
+service at that folder with `CODEX_HOME`.
+
+Check that the model works with your plan:
 
 ```bash
-sudo -u anet codex login --device-auth --codex-home /opt/ai-networking/codex_home
+sudo bash /opt/ai-networking/deploy/codex-test.sh            # default gpt-6.1-terra
+sudo bash /opt/ai-networking/deploy/codex-test.sh gpt-6.3-astra   # or another model
 ```
 
-Open the printed link on the phone, enter the code, approve. The login is
-stored in `codex_home/auth.json` (mode 600, git-ignored). Add
-`CODEX_HOME=/opt/ai-networking/codex_home` to `.env` so the service uses it.
-
-Check:
-
-```bash
-sudo -u anet env CODEX_HOME=/opt/ai-networking/codex_home codex exec --skip-git-repo-check --sandbox read-only --model gpt-6.1-terra - <<< 'Return JSON {"ok":true}'
-```
+The test passes when Codex answers with JSON. Then reload the dashboard
+Overview: it should show `Codex provider: codex_cli` and `Codex CLI installed /
+signed in: yes / yes`. To force the CLI path, set Provider to `codex_cli` in
+Settings.
 
 - If `gpt-6.1-terra` is refused on your plan, open the dashboard → Settings →
   Model and choose a model your plan allows. The system never switches model on
