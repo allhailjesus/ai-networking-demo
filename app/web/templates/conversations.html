@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Conversations{% endblock %}
+{% block content %}
+<div class="head"><h1>Conversations</h1></div>
+
+{% if approvals %}
+<section class="card">
+  <h2>Pending approvals ({{ approvals|length }})</h2>
+  {% for a in approvals %}
+  <div class="row">
+    <div>
+      <b>{{ a.display_name or a.username }}</b> <span class="muted">{{ a.platform }} · @{{ a.username }}</span>
+      <div class="msg-preview">{{ a.body }}</div>
+    </div>
+    <a class="btn small primary" href="/conversations/{{ a.contact_id }}#m{{ a.id }}">Review</a>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% for r in rows %}
+<a class="card row link" href="/conversations/{{ r.id }}">
+  <div>
+    <b>{{ r.display_name or r.username }}</b> <span class="muted">{{ r.platform }} · @{{ r.username }}</span>
+    <div class="msg-preview">{{ r.conv_summary or '(no summary yet)' }}</div>
+    <div class="chips">
+      <span class="badge">{{ r.relationship_status.replace('_',' ') }}</span>
+      <span class="badge">outreach: {{ r.outreach_status.replace('_',' ') }}</span>
+      {% if r.pending_count %}<span class="badge warn">{{ r.pending_count }} pending</span>{% endif %}
+      {% if r.needs_human %}<span class="badge danger">needs you</span>{% endif %}
+      {% if r.manual_takeover %}<span class="badge">manual takeover</span>{% endif %}
+    </div>
+  </div>
+  <span class="small muted">{{ (r.last_message_at or r.updated_at)|ftime }}</span>
+</a>
+{% else %}
+<p class="muted card">No conversations yet. Approve an outreach draft on a prospect to start one.</p>
+{% endfor %}
+{% endblock %}

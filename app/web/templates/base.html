@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>{% block title %}AI Networking{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{% if user %}
+<header class="top">
+  <div class="brand">AI&nbsp;Networking</div>
+  <nav>
+    <a href="/" class="{{ 'on' if path == '/' else '' }}">Overview</a>
+    <a href="/prospects" class="{{ 'on' if path.startswith('/prospects') else '' }}">Prospects</a>
+    <a href="/conversations" class="{{ 'on' if path.startswith('/conversations') else '' }}">Chats{% if unread %} <span class="pill">{{ unread }}</span>{% endif %}</a>
+    <a href="/opportunities" class="{{ 'on' if path.startswith('/opportunities') else '' }}">Opps</a>
+    <a href="/knowledge" class="{{ 'on' if path.startswith('/knowledge') else '' }}">Knowledge</a>
+    <a href="/settings" class="{{ 'on' if path.startswith('/settings') else '' }}">Settings</a>
+  </nav>
+</header>
+{% if emergency %}<div class="banner danger">EMERGENCY STOP IS ON. Automatic work and sending are paused. <a href="/settings">Open Settings</a></div>{% endif %}
+{% endif %}
+<main>
+{% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="flash bad">{{ err }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

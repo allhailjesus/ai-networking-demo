@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ contact.display_name or contact.username }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ contact.display_name or contact.username }}</h1>
+    <div class="muted">{{ contact.platform }} · @{{ contact.username }} · score {{ contact.qualification_score if contact.qualification_score is not none else '–' }}
+      · {{ contact.relationship_status.replace('_',' ') }} · outreach: {{ contact.outreach_status.replace('_',' ') }}</div>
+  </div>
+  <a class="btn small ghost" href="/conversations">Back</a>
+</div>
+
+<section class="card">
+  <div class="kv"><span>Conversation summary</span><b></b></div>
+  <p class="small">{{ conv.summary or 'No summary yet. It is written after the first reply is analysed.' }}</p>
+  {% if contact.professional_background %}<p class="hint">{{ contact.professional_background }}</p>{% endif %}
+  {% if contact.outreach_status == 'declined' %}<div class="flash bad">This contact opted out. All drafts are cancelled and new messages are blocked.</div>{% endif %}
+  <div class="actions">
+    <form method="post" action="/conversations/{{ contact.id }}/takeover">
+      <input type="hidden" name="on" value="{{ '0' if conv.manual_takeover else '1' }}">
+      <button class="btn small {{ 'primary' if not conv.manual_takeover else '' }}">{{ 'Release back to automation' if conv.manual_takeover else 'Take over manually' }}</button>
+    </form>
+    <form method="post" action="/conversations/{{ contact.id }}/process"><button class="btn small">Re-analyse last reply</button></form>
+  </div>
+  {% if analysis %}
+  <p class="hint">Last analysis: intent <b>{{ analysis.intent }}</b>, sentiment {{ analysis.sentiment }}{% if analysis.escalate %} · <b>escalated</b>: {{ analysis.escalation_reason }}{% endif %} · via {{ analysis.provider }}/{{ analysis.model }}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Messages</h2>
+  {% for m in messages %}
+  <div class="bubble {{ m.direction }}" id="m{{ m.id }}">
+    <div class="meta">
+      {{ 'You / system' if m.direction == 'out' else 'Contact' }} · {{ m.created_at|ftime }}
+      · <span class="badge st-{{ m.status }}">{{ m.status }}</span>
+      {% if m.direction == 'out' %}· approval: <span class="badge {{ 'ok' if m.approval_status == 'approved' else ('warn' if m.approval_status == 'pending' else '') }}">{{ m.approval_status }}</span>{% endif %}
+    </div>
+    <div class="body">{{ m.body }}</div>
+    {% if m.direction == 'out' and m.status in ('draft', 'queued') %}
+    <details class="edit">
+      <summary>Edit draft</summary>
+      <form method="post" action="/messages/{{ m.id }}/edit">
+        <textarea name="body" rows="3" maxlength="2000">{{ m.body }}</textarea>
+        <button class="btn small" type="submit">Save edit</button>
+      </form>
+    </details>
+    <div class="actions">
+      {% if m.approval_status != 'approved' %}
+      <form method="post" action="/messages/{{ m.id }}/approve"><button class="btn small">Approve</button></form>
+      {% endif %}
+      <form method="post" action="/messages/{{ m.id }}/send"><button class="btn small primary">{{ 'Send now' if m.approval_status == 'approved' else 'Approve and send' }}</button></form>
+      <form method="post" action="/messages/{{ m.id }}/reject"><button class="btn small danger">Reject</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}<p class="muted">No messages yet.</p>{% endfor %}
+</section>
+
+<section class="card">
+  <h2>Reply as owner</h2>
+  <form method="post" action="/conversations/{{ contact.id }}/reply">
+    <textarea name="body" rows="3" maxlength="2000" placeholder="Type your own message. It is sent immediately." required></textarea>
+    <button class="btn primary" type="submit">Send reply</button>
+  </form>
+</section>
+
+{% if mode == 'mock' %}
+<section class="card sim">
+  <h2>Simulate an incoming reply (mock mode)</h2>
+  <p class="hint">For testing only. This injects a reply, runs the analysis, extracts knowledge and opportunities, and prepares a draft for your approval. Nothing leaves the server.</p>
+  <form method="post" action="/conversations/{{ contact.id }}/simulate-inbound">
+    <textarea name="body" rows="2" placeholder="e.g. I started as a call center agent, then got my first closing role at an agency. Happy to chat!" required></textarea>
+    <button class="btn" type="submit">Simulate reply</button>
+  </form>
+</section>
+{% endif %}
+
+{% if opportunities %}
+<section class="card">
+  <h2>Opportunities from this contact</h2>
+  {% for o in opportunities %}
+  <div class="row"><div><span class="badge opp">{{ o.kind }}</span> <b>{{ o.title }}</b><div class="muted small">{{ o.details[:200] }}</div></div><span class="badge">{{ o.status }}</span></div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

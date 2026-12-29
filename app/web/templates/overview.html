@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Overview</h1>
+  <form method="post" action="/notifications/read"><button class="btn small ghost">Mark alerts read</button></form>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="num">{{ counts.contacts }}</span><span>Discovered contacts</span></div>
+  <div class="stat"><span class="num">{{ counts.qualified }}</span><span>Qualified</span></div>
+  <div class="stat"><span class="num">{{ counts.connected }}</span><span>Active conversations</span></div>
+  <div class="stat"><span class="num">{{ counts.approvals }}</span><span>Pending approvals</span></div>
+  <div class="stat"><span class="num">{{ counts.opportunities }}</span><span>Open opportunities</span></div>
+  <div class="stat"><span class="num">{{ counts.tasks_pending }}</span><span>Tasks queued</span></div>
+  <div class="stat {{ 'warn' if counts.tasks_failed else '' }}"><span class="num">{{ counts.tasks_failed }}</span><span>Tasks failed</span></div>
+</div>
+
+<section class="card">
+  <h2>System status</h2>
+  <div class="kv"><span>Codex provider</span><b>{{ codex.resolved_provider }}{% if codex.simulated %} (simulated){% endif %}</b></div>
+  <div class="kv"><span>Model</span><b>{{ codex.model }}</b></div>
+  <div class="kv"><span>Codex CLI installed / signed in</span><b>{{ 'yes' if codex.cli_installed else 'no' }} / {{ 'yes' if codex.cli_authenticated else 'no' }}</b></div>
+  <div class="kv"><span>OpenAI API key set</span><b>{{ 'yes' if codex.openai_api_key_set else 'no' }}</b></div>
+  <div class="kv"><span>Scheduler</span><b>{{ 'running' if scheduler and scheduler.scheduler.running else 'not running in this process' }}</b></div>
+  <div class="kv"><span>Tokens today / budget</span><b>{{ codex.usage.today.tokens }} / {{ codex.usage.daily_token_budget }}</b></div>
+  <div class="kv"><span>Tokens this month / budget</span><b>{{ codex.usage.month.tokens }} / {{ codex.usage.monthly_token_budget }}</b></div>
+  {% if codex.simulated %}
+  <p class="hint">The simulator is active because no signed-in Codex CLI or API key was found. Output is simulated. Nothing is sent to real platforms in mock mode.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Platforms</h2>
+  {% for p in platforms %}
+  <div class="plat">
+    <div><b>{{ p.platform|capitalize }}</b> <span class="badge {{ 'ok' if p.state == 'connected' else ('sim' if p.state == 'simulated' else 'warn') }}">{{ p.state }}</span></div>
+    <div class="chips">
+      {% for k in ['discovery','profile_lookup','read_inbox','read_messages','reply_in_window','initiate_conversation','automated_replies'] %}
+      <span class="chip {{ 'yes' if p.capabilities[k] else 'no' }}">{{ k.replace('_',' ') }}</span>
+      {% endfor %}
+    </div>
+    <p class="hint">{{ p.capabilities.notes }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+{% if approvals %}
+<section class="card">
+  <h2>Needs your approval</h2>
+  {% for a in approvals %}
+  <div class="row">
+    <div><b>{{ a.display_name or a.username }}</b> <span class="muted">{{ a.platform }} · @{{ a.username }}</span><div class="msg-preview">{{ a.body }}</div></div>
+    <a class="btn small primary" href="/conversations/{{ a.contact_id }}">Review</a>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if opportunities %}
+<section class="card">
+  <h2>Recent opportunities</h2>
+  {% for o in opportunities %}
+  <div class="row">
+    <div><span class="badge opp">{{ o.kind }}</span> <b>{{ o.title }}</b>{% if o.username %}<div class="muted">{{ o.platform }} · @{{ o.username }}</div>{% endif %}</div>
+    <span class="badge">{{ o.status }}</span>
+  </div>
+  {% endfor %}
+  <a href="/opportunities">See all</a>
+</section>
+{% endif %}
+
+{% if notifications %}
+<section class="card">
+  <h2>Alerts</h2>
+  {% for n in notifications %}
+  <div class="row"><div><span class="badge lvl-{{ n.level }}">{{ n.level }}</span> <b>{{ n.title }}</b><div class="muted">{{ n.created_at|ftime }}</div></div></div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Active task queue</h2>
+  {% if tasks %}
+  <table class="tbl">
+    <tr><th>#</th><th>Task</th><th>Status</th><th>Tries</th><th>Run after</th></tr>
+    {% for t in tasks %}
+    <tr><td>{{ t.id }}</td><td>{{ t.task_type }}{% if t.last_error %}<div class="muted small">{{ t.last_error[:120] }}</div>{% endif %}</td><td><span class="badge st-{{ t.status }}">{{ t.status }}</span></td><td>{{ t.attempts }}/{{ t.max_attempts }}</td><td class="small">{{ t.run_after|ftime }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No tasks yet.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Execution log</h2>
+  <div class="logs">
+    {% for l in logs %}
+    <div class="log lvl-{{ l.level }}"><span class="small muted">{{ l.created_at|ftime }}</span> <b>{{ l.event }}</b> {{ l.message[:180] }}</div>
+    {% else %}<p class="muted">No log entries yet.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

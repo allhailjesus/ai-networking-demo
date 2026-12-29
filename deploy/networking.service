@@ -1,0 +1,23 @@
+[Unit]
+Description=AI Networking Infrastructure (FastAPI + scheduler)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=anet
+Group=anet
+WorkingDirectory=/opt/ai-networking
+EnvironmentFile=/opt/ai-networking/.env
+ExecStart=/opt/ai-networking/.venv/bin/uvicorn app.web.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/ai-networking/data /opt/ai-networking/codex_home
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

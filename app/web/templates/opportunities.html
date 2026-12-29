@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Opportunities{% endblock %}
+{% block content %}
+<div class="head"><h1>Opportunities</h1></div>
+<div class="filters">
+  <a class="chip {{ 'on' if not kind else '' }}" href="/opportunities">All</a>
+  {% for k in kinds %}<a class="chip {{ 'on' if kind == k else '' }}" href="/opportunities?kind={{ k }}">{{ k }}</a>{% endfor %}
+</div>
+{% for o in rows %}
+<section class="card">
+  <div class="row">
+    <div><span class="badge opp">{{ o.kind }}</span> <b>{{ o.title }}</b></div>
+    <span class="badge lvl-{{ 'opportunity' if o.status == 'escalated' else 'info' }}">{{ o.status }}</span>
+  </div>
+  {% if o.username %}<div class="muted small">{{ o.platform }} · @{{ o.username }} · <a href="/conversations/{{ o.contact_id }}">Open conversation</a></div>{% endif %}
+  {% if o.details %}<p class="small">{{ o.details }}</p>{% endif %}
+  <div class="muted small">Found {{ o.created_at|ftime }}</div>
+  <form method="post" action="/opportunities/{{ o.id }}/status" class="inline">
+    <select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == o.status else '' }}>{{ s }}</option>{% endfor %}</select>
+    <button class="btn small">Update</button>
+  </form>
+</section>
+{% else %}
+<p class="muted card">No opportunities yet. When a contact mentions hiring, referrals, mentorship or a call, it appears here and you get an alert.</p>
+{% endfor %}
+{% endblock %}

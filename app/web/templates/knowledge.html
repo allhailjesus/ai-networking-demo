@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Knowledge Base{% endblock %}
+{% block content %}
+<div class="head"><h1>Knowledge Base</h1><span class="muted">{{ total }} entries</span></div>
+
+<details class="card" open>
+  <summary>Add a lesson</summary>
+  <form method="post" action="/knowledge/add" class="form-grid">
+    <label>Category
+      <select name="category">{% for c in categories %}<option value="{{ c }}">{{ c.replace('_',' ') }}</option>{% endfor %}</select>
+    </label>
+    <label>Title <input name="title" required maxlength="200"></label>
+    <label class="wide">Content <textarea name="content" rows="3" required></textarea></label>
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+</details>
+
+{% for cat in categories %}
+{% if grouped.get(cat) %}
+<section class="card">
+  <h2>{{ cat.replace('_',' ')|capitalize }} <span class="muted small">({{ grouped[cat]|length }})</span></h2>
+  {% for i in grouped[cat] %}
+  <div class="insight">
+    <b>{{ i.title }}</b>
+    <div class="small">{{ i.content }}</div>
+    <div class="muted small">{% if i.source %}Source: {{ i.source }} · {% endif %}{{ i.created_at|ftime }}</div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endfor %}
+{% if not total %}<p class="muted card">The knowledge base is empty. Entries are added automatically when contacts share how they entered sales, and you can add your own.</p>{% endif %}
+{% endblock %}
