@@ -143,3 +143,7 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the phone-only guide:
 Oracle Cloud Always Free VM (primary), GCP e2-micro (fallback), install script,
 systemd, HTTPS tunnel, Codex device login, and going live. Current status and
 blockers: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+No card? [docs/GITHUB_ACTIONS.md](docs/GITHUB_ACTIONS.md) describes a free
+github-only simulator demo (GitHub Actions timer + read-only Pages dashboard).
+It runs the real machine with the simulator, not the live Codex subscription.

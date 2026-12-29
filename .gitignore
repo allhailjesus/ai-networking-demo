@@ -11,3 +11,5 @@ venv/
 backups/
 codex_home/
 *.log
+site/
+state/

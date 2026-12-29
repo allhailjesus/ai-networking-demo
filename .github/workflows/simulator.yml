@@ -1,0 +1,82 @@
+name: Simulator tick
+
+# No-card demo of the networking system on GitHub Actions.
+# Runs one simulator tick, saves the state database back to this repository,
+# and publishes a read-only snapshot to GitHub Pages for viewing on a phone.
+# It uses ONLY the built-in simulator: no Codex sign-in, no API key, no real
+# platform account, and no real message is ever sent.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: simulator-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the repository (includes saved state)
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run one simulator tick
+        env:
+          NETWORK_DATA_DIR: ${{ github.workspace }}/data
+          NETWORK_CODEX_PROVIDER: mock
+          NETWORK_PLATFORM_MODE: mock
+          NETWORK_DISABLE_SCHEDULER: "1"
+        run: python -m app.manage demo-tick
+
+      - name: Build the read-only snapshot
+        env:
+          NETWORK_DATA_DIR: ${{ github.workspace }}/data
+          NETWORK_CODEX_PROVIDER: mock
+        run: python -m app.manage snapshot --out site
+
+      - name: Save the state database back to the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p state
+          cp data/network.db state/network.db
+          rm -f state/network.db-wal state/network.db-shm
+          git add -f state/network.db
+          if git diff --cached --quiet; then
+            echo "No state change to save."
+          else
+            git commit -m "chore: simulator state [skip ci]"
+            git push
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the snapshot
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
